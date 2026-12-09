@@ -43,10 +43,39 @@ button,input,select{font:inherit;color:inherit}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:14px 16px 10px;display:flex;align-items:center;gap:10px}
 .top h1{font-family:"Roboto Condensed","Arial Narrow","Helvetica Neue",sans-serif;font-weight:700;font-size:1.75rem;line-height:1;margin:0;letter-spacing:.2px;flex:1}
 .top .stripe{width:10px;height:28px;border-radius:2px;background:repeating-linear-gradient(-45deg,var(--vis) 0 5px,var(--text) 5px 10px)}
-main{max-width:620px;margin:0 auto;padding:4px 14px 110px}
+main{max-width:620px;margin:0 auto;padding:4px 14px 40px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;max-width:120px;background:none;border:0;padding:6px 4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.78rem;color:var(--muted);cursor:pointer}
 nav button .i{font-size:1.25rem;line-height:1}
+nav button{line-height:1.15;text-align:center}
+/* Accueil */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:6px 2px}
+.tile{aspect-ratio:1/1.6;max-height:300px;width:100%;background:var(--surface);border:0;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;color:var(--ink);font-size:1.3rem;font-weight:500;text-align:center;padding:12px;line-height:1.2}
+.tile svg{width:58px;height:58px}
+.tile .big{font-size:3.4rem;font-weight:700;color:#E8551E;line-height:1;font-variant-numeric:tabular-nums}
+.tile .big.money{font-size:2rem;white-space:nowrap}
+.tile small{display:block;font-size:.82rem;color:var(--muted);font-weight:400;margin-top:4px}
+.hbtn{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:none;font-size:1.5rem;line-height:1;padding:0;cursor:pointer;display:grid;place-items:center;color:var(--text)}
+.hbtn svg{width:28px;height:28px;display:block}
+/* Pas de commentaires explicatifs dans l’application */
+p.hint, .typenote, p.muted[style*="margin-top:0"]{display:none}
+.sheet{max-height:86vh;overflow:auto}
+.sheet h3{margin:12px 0 6px}
+.sheet .palist{gap:6px}
+.sheet .pa-item{min-height:44px;padding:8px 10px;font-size:.98rem;justify-content:flex-start}
+.pa-open{display:flex;justify-content:center;gap:8px;font-size:1.02rem}
+.pa-item.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--surface))}
+.palist{display:grid;gap:10px}
+.pa-item{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);font-weight:600;font-size:1.05rem;cursor:pointer;text-align:center}
+.pa-dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
+.pa-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pa-head b{flex:1;display:flex;align-items:center;gap:8px;font-size:1.1rem}
+.cell.sel{background:var(--c);border-color:var(--c);color:#fff}
+.cell.sel .h{color:#fff}
+.cell .dots{display:flex;gap:3px}
+.cell .dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.daynav{display:flex;gap:8px;margin:-4px 0 12px}
+.daynav .btn{flex:1}
 nav button.on{color:var(--text);font-weight:600;background:var(--surface2)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
 .card h2{font-family:"Roboto Condensed","Arial Narrow","Helvetica Neue",sans-serif;font-size:1.3rem;margin:0 0 8px;font-weight:700}
@@ -154,19 +183,19 @@ h3{font-size:1rem;margin:14px 0 4px}
 </style>
 </head>
 <body>
-<header class="top"><span class="stripe" aria-hidden="true"></span><h1 id="title">Calendrier</h1></header>
+<header class="top" id="top"><h1 id="title">Mes Pointages</h1></header>
 <main id="main"></main>
-<nav id="nav">
-  <button data-act="nav" data-p="cal"><span class="i">📅</span>Calendrier</button>
-  <button data-act="nav" data-p="recap"><span class="i">📊</span>Récap</button>
-  <button data-act="nav" data-p="info"><span class="i">💶</span>Infos</button>
-  <button data-act="nav" data-p="settings"><span class="i">⚙️</span>Paramètres</button>
-</nav>
+
 <div id="modal"></div>
 <script>
-const WEEKLY = 38, MONTHLY = 38 * 52 / 12; // 164,67 h
+const MONTHLY = 38 * 52 / 12;
+// Heures prévues par jour de la semaine (0 = dimanche … 6 = samedi), modifiables dans Paramètres
+const DEFAULT_SCHED = {0:0, 1:8, 2:8, 3:8, 4:8, 5:6, 6:0};
+const sched = () => ({...DEFAULT_SCHED, ...(S && S.info && S.info.sched || {})});
+const WD_FULL = [[1,"Lundi"],[2,"Mardi"],[3,"Mercredi"],[4,"Jeudi"],[5,"Vendredi"],[6,"Samedi"],[0,"Dimanche"]];
+const weekly = () => Object.values(sched()).reduce((a,b)=>a+num(b),0);
 // Horaire du jour : 8h du lundi au jeudi, 6h le vendredi (= 38h), 0h le week-end
-const dailyFor = ds => { const w = parse(ds).getDay(); return w===5 ? 6 : (w>=1 && w<=4 ? 8 : 0); };
+const dailyFor = ds => num(sched()[parse(ds).getDay()]);
 const ROAD = 1.3; // coefficient route / vol d’oiseau (estimation hors ligne)
 const NEAR = 0.3; // rayon (km) pour reconnaître une adresse du carnet
 const QUARTER = 15; // arrondi au quart d’heure
@@ -180,16 +209,18 @@ const TYPES = {
   abs_injust:  {l:"Absence injustifiée", c:"var(--bad)"},
   conge:       {l:"Congé", c:"var(--leave)"},
   recup:       {l:"Récupération", c:"var(--ok)"},
-  ferie:       {l:"Jour férié", c:"var(--muted)"}
+  ferie:       {l:"Jour férié", c:"var(--muted)"},
+  maladie:     {l:"Maladie", c:"#D9365A"}
 };
 const NOTES = {
   travail: "",
   deplacement: "Déplacement : les adresses et kilomètres ne sont pas pris en compte. Seules les heures et le montant du déplacement comptent.",
-  abs_just: "Journée comptée et payée (8h, 6h le vendredi). L’ajout de kilomètres est bloqué.",
-  abs_injust: "Journée non comptée : l’horaire du jour (8h, 6h le vendredi) × taux horaire est retiré du salaire.",
-  conge: "Journée de congé : décomptée du salaire. L’horaire du jour (8h, 6h le vendredi) × taux horaire est retiré.",
-  ferie: "Jour férié : payé comme une journée de travail (8h, 6h le vendredi). Utilisez-le aussi pour le jour de remplacement fixé par l’employeur quand un férié tombe un week-end.",
-  recup: "Journée de récupération : non payée, comme une absence injustifiée. L’horaire du jour (8h, 6h le vendredi) × taux horaire est retiré du salaire."
+  abs_just: "Journée comptée et payée (horaire du jour). L’ajout de kilomètres est bloqué.",
+  abs_injust: "Journée non comptée : l’horaire du jour (horaire du jour) × taux horaire est retiré du salaire.",
+  conge: "Journée de congé : décomptée du salaire. L’horaire du jour (horaire du jour) × taux horaire est retiré.",
+  maladie: "Maladie : journée payée (horaire du jour). L’ajout de kilomètres est bloqué.",
+  ferie: "Jour férié : payé comme une journée de travail (horaire du jour). Utilisez-le aussi pour le jour de remplacement fixé par l’employeur quand un férié tombe un week-end.",
+  recup: "Journée de récupération : non payée, comme une absence injustifiée. L’horaire du jour (horaire du jour) × taux horaire est retiré du salaire."
 };
 const POINTS = [["depart","Départ domicile"],["chantier","Début de chantier"],["mobilite","Mobilité vers domicile"],["fin","Fin de journée"]];
 const TRAJ = [["depart","chantier","Aller"],["mobilite","fin","Retour"]];
@@ -241,6 +272,8 @@ function load(){
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { S = null; }
   if (!S || typeof S !== "object") S = {};
   S.settings = S.settings || {theme:"auto", mapApp:null};
+  S.info = S.info || {};
+  if (!Array.isArray(S.catalog)){ S.catalog = DEFAULT_CATALOG(); const pr = S.info.primeRates || {}; for (const it of S.catalog) if (it.kind==="prime" && pr[it.id]) it.value = pr[it.id]; }
   S.info = S.info || {taux:"", majo:25};
   if (S.info.ik==null) S.info.ik = "0,1579";
   if (S.settings.autoAddr==null) S.settings.autoAddr = true;
@@ -301,7 +334,7 @@ function calc(e,ds){
   // Ajoute des minutes travaillées au jour réel où elles tombent (samedi / dimanche)
   const addMin = (d, min) => { if (min<=0) return; const w = parse(d).getDay(); if (w===6) r.sat += min/60; if (w===0) r.sun += min/60; };
   if (!e){ if (ds && holidayName(ds)) r.h = dailyFor(ds); return r; }
-  r.primes = (e.primes||[]).reduce((s,p) => s+num(p.montant), 0);
+  r.primes = (e.primes||[]).reduce((s,p) => s+primeValue(p), 0);
   const t = e.type || "travail";
   if (t==="travail" || t==="deplacement"){
     const n = e.double ? 2 : 1;
@@ -318,10 +351,10 @@ function calc(e,ds){
       m = Math.max(0,m)/60; r.ph.push(m); r.h += m;
       if (t==="travail") for (const [f,to] of TRAJ){ const tr = trajet(e,i,f,to); if (tr){ r.km += tr.km; if (tr.src==="à confirmer") r.todo++; } }
     }
-    if (t==="deplacement") r.depl = num(e.deplMontant);
+    if (t==="deplacement") r.depl = deplValue(e);
     r.ik = r.km*ikRate();
     r.wkPay = (r.sat*WEEKEND[6] + r.sun*WEEKEND[0])*num(S.info.taux);
-  } else if (t==="abs_injust" || t==="recup" || t==="conge"){ r.ded = ds && !holidayName(ds) ? dailyFor(ds) : 0; }
+  } else if (!absPaid(e)){ r.ded = ds && !holidayName(ds) ? dailyFor(ds) : 0; }
   else { r.h = ds ? dailyFor(ds) : 0; }
   return r;
 }
@@ -350,12 +383,12 @@ function monthSum(y,mo){
   for (let i=1;i<=n;i++){
     const ds = iso(new Date(y,mo,i)), e = S.days[ds]; if (!e){ r.h += calc(null,ds).h; continue; }
     const c = calc(e,ds); r.days++; r.todo += c.todo; r.dedH += c.ded; if (c.ded) r.dedD = (r.dedD||0) + 1; r.h += c.h; r.km += c.km; r.ik += c.ik; r.primes += c.primes; r.depl += c.depl; r.sat += c.sat; r.sun += c.sun; r.wkPay += c.wkPay;
-    if (e.type==="abs_injust" || e.type==="recup" || e.type==="conge") r.absInj++;
-    r.counts[e.type] = (r.counts[e.type]||0)+1;
+    if (c.ded) r.absInj++;
+    { const tl = tInfo(e).l; r.counts[tl] = (r.counts[tl]||0)+1; }
   }
   let mon = monday(new Date(y,mo,1));
   if (addDays(mon,3).getMonth()!==mo) mon = addDays(mon,7);
-  while (addDays(mon,3).getMonth()===mo){ const t = weekTotal(mon), hs = Math.max(0,t-WEEKLY); r.weeks.push({mon,t,hs}); r.hs += hs; mon = addDays(mon,7); }
+  while (addDays(mon,3).getMonth()===mo){ const t = weekTotal(mon), hs = Math.max(0,t-weekly()); r.weeks.push({mon,t,hs}); r.hs += hs; mon = addDays(mon,7); }
   // Salaire fixe : base mensuelle, moins les absences injustifiées et les récupérations
   const taux = num(S.info.taux), entree = S.info.entree || "";
   // Salaire de base = heures prévues de chaque jour ouvrable du mois (8h lun.–jeu., 6h ven.), à partir de la date d’entrée
@@ -460,23 +493,159 @@ const mapApp = () => MAPS[S.settings.mapApp] || MAPS.google;
 const mapUrl = pt => { const a = addrOf(pt); return a ? mapApp().q(a) : (pt.lat!=null ? mapApp().q(pt.lat+","+pt.lng) : ""); };
 
 /* ---------- Interface ---------- */
-const V = {page:"cal", cal:new Date(new Date().getFullYear(),new Date().getMonth(),1), day:null, tab:"mois",
+const V = {page:"home", cal:new Date(new Date().getFullYear(),new Date().getMonth(),1), day:todayIso(), tab:"mois", paItem:null, paMonth:new Date(new Date().getFullYear(),new Date().getMonth(),1),
   rMonth:new Date(new Date().getFullYear(),new Date().getMonth(),1), rWeek:monday(new Date()), rDay:todayIso()};
 
 function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
 function applyTheme(){ const t = S.settings.theme, r = document.documentElement; if (t==="clair") r.dataset.theme = "light"; else if (t==="sombre") r.dataset.theme = "dark"; else delete r.dataset.theme; }
 
 function render(){
-  const titles = {cal:"Calendrier", day:"Journée", recap:"Récapitulatif", info:"Informations", settings:"Paramètres"};
-  document.getElementById("title").textContent = titles[V.page];
-  const navp = V.page==="day" ? "cal" : V.page;
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.p===navp));
-  const f = {cal:renderCal, day:renderDay, recap:renderRecap, info:renderInfo, settings:renderSettings}[V.page];
+  const titles = {home:"Mes Pointages", pointage:"Pointage", cal:"Calendrier", pa:"Primes & Absences", paset:"Réglages primes & absences", recap:"Salaire", info:"Informations", settings:"Paramètres"};
+  const gear = {home:"settings", pa:"paset"}[V.page];
+  document.getElementById("top").innerHTML = (V.page==="home" ? `<span class="stripe" aria-hidden="true"></span>` : `<button class="hbtn" data-act="back" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.5M11 5l-7 7 7 7"/></svg></button>`)
+    + `<h1 id="title">${esc(titles[V.page])}</h1>` + (gear ? `<button class="hbtn" data-act="nav" data-p="${gear}" aria-label="Paramètres">⚙️</button>` : "");
+  const f = {home:renderHome, pointage:renderDay, cal:renderCal, pa:renderPA, paset:renderPASet, recap:renderRecap, info:renderInfo, settings:renderSettingsPage}[V.page];
+  // Garde la position de défilement (page et liste des primes/absences) quand on met à jour l’affichage
+  const sy = window.scrollY || 0, sh = document.querySelector ? document.querySelector(".sheet") : null, st = sh ? sh.scrollTop : 0;
   document.getElementById("main").innerHTML = f();
-  if (V.page==="day") setTimeout(autoRoutes, 50);
+  try { window.scrollTo(0, sy); const sh2 = document.querySelector(".sheet"); if (sh2 && sh) sh2.scrollTop = st; } catch(e){}
+  syncHistory();
+  if (V.page==="pointage") setTimeout(autoRoutes, 50);
   renderModal();
 }
 
+/* ---------- Primes & Absences (catalogue modifiable dans ses réglages) ---------- */
+const DEFAULT_CATALOG = () => [
+  {id:"conge", l:"Congé annuel", c:"#22C55E", kind:"abs", type:"conge", paid:false},
+  {id:"depl65", l:"Déplacement 65 €", c:"#2F4BE0", kind:"depl", value:"65"},
+  {id:"depl80", l:"Déplacement 80 €", c:"#2F4BE0", kind:"depl", value:"80"},
+  {id:"maladie", l:"Maladie", c:"#E11D48", kind:"abs", type:"maladie", paid:true},
+  {id:"nucl_chaud", l:"NUCL - Zone chaude", c:"#F97316", kind:"prime", value:""},
+  {id:"nucl_froid", l:"NUCL - Zone froide", c:"#EAB308", kind:"prime", value:""},
+  {id:"urgence", l:"Prime urgence", c:"#FACC15", kind:"prime", value:""},
+  {id:"abs_injust", l:"Absence injustifiée", c:"#B93A2E", kind:"abs", type:"abs_injust", paid:false},
+  {id:"abs_just", l:"Absence justifiée", c:"#B8740A", kind:"abs", type:"abs_just", paid:true},
+  {id:"recup", l:"Récupération", c:"#2E7D4F", kind:"abs", type:"recup", paid:false},
+  {id:"ferie", l:"Jour férié (remplacement)", c:"#5E6670", kind:"abs", type:"ferie", paid:true}
+];
+const KINDS = [["abs","Absences","une absence"],["depl","Déplacements","un déplacement"],["prime","Primes","une prime"]];
+const cat = () => S.catalog || [];
+const catById = id => id ? cat().find(x=>x.id===id) : null;
+function catFor(e){
+  if (!e) return null;
+  if (e.type==="absence") return catById(e.absId);
+  if (e.type==="deplacement") return catById(e.deplId) || cat().find(x=>x.kind==="depl" && num(x.value)===num(e.deplMontant)) || null;
+  return cat().find(x=>x.kind==="abs" && x.type===e.type) || null;
+}
+function tInfo(e){
+  if (!e) return {l:"–", c:"var(--muted)"};
+  if (e.type==="travail") return TYPES.travail;
+  const it = catFor(e); if (it) return {l:it.l, c:it.c};
+  return TYPES[e.type] || {l:"Absence", c:"var(--muted)"};
+}
+function absPaid(e){ const it = catFor(e); if (it && it.kind==="abs") return !!it.paid; return !["abs_injust","recup","conge","absence"].includes(e.type); }
+function primeValue(p){ const it = catById(p.code); return it && String(p.montant ?? "").trim()==="" ? num(it.value) : num(p.montant); }
+function deplValue(e){ const it = catById(e.deplId); return it ? num(it.value) : num(e.deplMontant); }
+function hasWork(e){ return (e.postes||[]).some(po=>Object.values(po.points||{}).some(x=>x.t)); }
+function paOn(it, ds){
+  const e = S.days[ds]; if (!e || !it) return false;
+  if (it.kind==="prime") return (e.primes||[]).some(p=>p.code===it.id);
+  if (it.kind==="depl") return e.type==="deplacement" && (e.deplId ? e.deplId===it.id : num(e.deplMontant)===num(it.value));
+  if (e.type==="absence") return e.absId===it.id;
+  return e.type===it.type;
+}
+function paToggle(it, ds){
+  if (!it) return;
+  if (it.kind==="prime"){
+    const e = ensure(ds), i = e.primes.findIndex(p=>p.code===it.id);
+    if (i>=0) e.primes.splice(i,1); else e.primes.push({label:it.l, code:it.id, montant:""});
+  } else if (paOn(it, ds)){
+    const e = S.days[ds];
+    if (hasWork(e) || (e.primes||[]).length){ e.type = "travail"; e.deplMontant = ""; e.deplId = null; e.absId = null; } else delete S.days[ds];
+  } else {
+    const e = ensure(ds);
+    if (it.kind==="depl"){ e.type = "deplacement"; e.deplId = it.id; e.deplMontant = ""; e.absId = null; }
+    else { e.type = it.type || "absence"; e.absId = e.type==="absence" ? it.id : null; e.deplId = null; e.deplMontant = ""; }
+  }
+  if (S.days[ds] && S.days[ds].type==="travail" && !hasWork(S.days[ds]) && !(S.days[ds].primes||[]).length) delete S.days[ds];
+  save();
+}
+function itemAmount(it){ return it.kind==="abs" ? 0 : num(it.value); }
+function renderPA(){
+  const y = V.paMonth.getFullYear(), mo = V.paMonth.getMonth(), start = monday(new Date(y,mo,1)), last = new Date(y,mo+1,0);
+  let cells = ""; const cnt = {};
+  for (let i=0;i<42;i++){
+    const d = addDays(start,i); if (i%7===0 && d>last) break;
+    const ds = iso(d), inMonth = d.getMonth()===mo, on = cat().filter(x=>paOn(x, ds)), main = on.find(x=>x.kind!=="prime");
+    if (inMonth) for (const x of on) cnt[x.id] = (cnt[x.id]||0)+1;
+    cells += `<button class="cell${inMonth?"":" out"}${ds===todayIso()?" today":""}${main?" sel":""}" style="--c:${main?main.c:"var(--ink)"}" data-act="paday" data-d="${ds}" aria-label="${longDate(ds)}${on.length?" : "+esc(on.map(x=>x.l).join(", ")):""}">
+      <span class="n">${d.getDate()}</span>
+      <span class="dots">${on.filter(x=>x!==main).map(x=>`<i style="--c:${x.c}"></i>`).join("")}</span>
+      ${main?`<span class="h">${esc(main.l.split(/[ (]/)[0].slice(0,8))}</span>`:holidayName(ds)?`<span class="h">férié</span>`:""}</button>`;
+  }
+  const used = cat().filter(x=>cnt[x.id]);
+  let h = `<div class="mnav"><button data-act="pamonth" data-v="-1" aria-label="Mois précédent">‹</button><b>${MONTHS[mo]} ${y}</b><button data-act="pamonth" data-v="1" aria-label="Mois suivant">›</button></div>
+  <div class="wd"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+  <div class="grid">${cells}</div>
+  <p class="hint">Touchez un jour pour choisir ses primes ou absences.</p>
+  <div class="card" style="margin-top:12px"><h2>Ce mois-ci</h2>
+    ${used.map(x=>`<div class="kv"><span><span class="pa-dot" style="--c:${x.c};margin-right:6px"></span>${esc(x.l)} (${cnt[x.id]} j)</span><b>${x.kind==="abs" ? (x.paid?"payé":"non payé") : eur(cnt[x.id]*itemAmount(x))}</b></div>`).join("") || `<p class="muted" style="margin:0">Rien de noté ce mois-ci.</p>`}
+  </div>`;
+  if (V.paDay) h += paSheet(V.paDay, "paclose", "patog");
+  return h;
+}
+// Menu déroulant des primes et absences d’un jour
+function paSheet(ds, close, tog){
+  return `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pat"><div class="card sheet">
+      <div class="row"><h2 id="pat" class="grow" style="text-transform:capitalize;margin:0">${longDate(ds)}</h2><button class="x" style="color:var(--text)" data-act="${close}" aria-label="Fermer">✕</button></div>
+      ${holidayName(ds)?`<div class="hint">Jour férié : ${holidayName(ds)}</div>`:""}
+      ${KINDS.map(([k,title])=>{ const its = cat().filter(x=>x.kind===k); return its.length ? `<h3>${title}</h3><div class="palist">${its.map(it=>{ const on = paOn(it, ds);
+        return `<button class="pa-item${on?" on":""}" style="--c:${it.c}" data-act="${tog}" data-v="${it.id}" aria-pressed="${on}"><span class="pa-dot"></span>${esc(it.l)}${on?" ✓":""}</button>`; }).join("")}</div>` : ""; }).join("")}
+      <p class="hint">Une seule absence ou un seul déplacement par jour. Les primes s’additionnent.</p>
+      <div class="btnrow"><button class="btn" data-act="${close}">Terminé</button></div>
+    </div></div>`;
+}
+function renderPASet(){
+  return `<p class="hint" style="margin:0 2px 12px">Modifiez le nom, la couleur et la valeur de chaque élément. Pour une absence, choisissez si le salaire est payé ce jour-là.</p>` +
+  KINDS.map(([k,title,un])=>`<div class="card"><h2>${title}</h2>${cat().filter(x=>x.kind===k).map(it=>`<div class="place">
+    <div class="row"><input type="color" value="${esc(it.c)}" data-f="cat-c" data-id="${it.id}" style="width:44px;height:44px;border:0;background:none;padding:0;flex:none" aria-label="Couleur"><input class="in grow" value="${esc(it.l)}" data-f="cat-l" data-id="${it.id}" style="margin:0" aria-label="Nom"><button class="x" data-act="catdel" data-id="${it.id}" aria-label="Supprimer ${esc(it.l)}">✕</button></div>
+    ${k==="abs" ? (it.type==="ferie" ? `<div class="hint">Toujours payé, comme une journée de travail.</div>`
+      : `<label class="check"><input type="checkbox" data-f="cat-p" data-id="${it.id}" ${it.paid?"checked":""}> Salaire payé ce jour-là</label><div class="hint" style="margin-top:0">${it.paid?"Journée payée (horaire du jour).":"Journée non payée : l’horaire du jour × taux horaire retirées du salaire."}</div>`)
+      : `<div class="field" style="margin:8px 0 0"><label>Montant (€ par jour)</label><input class="in" inputmode="decimal" placeholder="0,00" value="${esc(it.value)}" data-f="cat-v" data-id="${it.id}"></div>`}
+  </div>`).join("") || `<p class="muted">Aucun élément.</p>`}
+  <div class="btnrow"><button class="btn line" data-act="catadd" data-v="${k}">+ Ajouter ${un}</button></div></div>`).join("");
+}
+/* ---------- Accueil ---------- */
+const ICON = {
+  pointage:`<svg viewBox="0 0 24 24" fill="none" stroke="#8B5A9A" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10.5M9.5 2.5h5M12 2.5v4M18.5 7.5l1.6-1.6"/></svg>`,
+  pa:`<svg viewBox="0 0 24 24"><path fill="#8B5A9A" d="M12 2.5 1.5 11.3l1.6 1.9 1.4-1.2V20a1.5 1.5 0 0 0 1.5 1.5h12A1.5 1.5 0 0 0 19.5 20v-8l1.4 1.2 1.6-1.9z"/><circle cx="12" cy="12.2" r="2.6" fill="#fff"/><path fill="#fff" d="M7.6 19.2c.3-2.4 2.2-3.8 4.4-3.8s4.1 1.4 4.4 3.8z"/></svg>`,
+  info:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#3B5FE0"/><path d="M12 10.5v6.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="7" r="1.6" fill="#fff"/></svg>`
+};
+function renderHome(){
+  const now = new Date(), mo = now.getMonth(), s = monthSum(now.getFullYear(), mo);
+  return `<div class="tiles">
+    <button class="tile" data-act="tile" data-v="pointage">${ICON.pointage}<span>Pointage</span></button>
+    <button class="tile" data-act="tile" data-v="pa">${ICON.pa}<span>Primes &amp; Absences</span></button>
+    <button class="tile" data-act="nav" data-p="recap"><span class="big money">${Math.round(s.net.net).toLocaleString("fr-FR")} €</span><span>Salaire<small>net estimé de ${MONTHS[mo]}</small></span></button>
+    <button class="tile" data-act="nav" data-p="info">${ICON.info}<span>Info</span></button>
+  </div>`;
+}
+/* Retour : flèche en haut et bouton retour du téléphone */
+const PARENT = {cal:"pointage", paset:"pa"};
+function goBack(){ if (V.page==="pa" && V.paDay) V.paDay = null; else if (V.page==="pointage" && V.daySheet) V.daySheet = false; else V.page = PARENT[V.page] || "home"; window.scrollTo(0,0); }
+function syncHistory(){ try { if (V.page!=="home" && !(history.state && history.state.app)) history.pushState({app:1}, ""); } catch(e){} }
+try { window.addEventListener("popstate", () => { if (V.page==="home") return; goBack(); render(); }); } catch(e){}
+// Confirmation affichée dans l’application (les fenêtres du navigateur peuvent être bloquées)
+function askConfirm(msg){
+  return new Promise(res => {
+    const box = document.createElement("div");
+    box.innerHTML = `<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="cfm" style="z-index:40"><div class="card"><p id="cfm" style="margin:0 0 14px;font-weight:600">${esc(msg)}</p>
+      <div class="btnrow" style="justify-content:flex-end"><button class="btn line" data-c="0">Annuler</button><button class="btn" data-c="1">Confirmer</button></div></div></div>`;
+    box.addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; e.stopPropagation(); box.remove(); res(b.dataset.c==="1"); });
+    document.body.appendChild(box);
+    const ok = box.querySelector('[data-c="1"]'); if (ok) ok.focus();
+  });
+}
 function renderCal(){
   const y = V.cal.getFullYear(), mo = V.cal.getMonth(), start = monday(new Date(y,mo,1)), last = new Date(y,mo+1,0);
   let cells = "";
@@ -485,14 +654,14 @@ function renderCal(){
     const ds = iso(d), e = S.days[ds], c = calc(e,ds);
     cells += `<button class="cell${d.getMonth()!==mo?" out":""}${ds===todayIso()?" today":""}" data-act="open" data-d="${ds}" aria-label="${longDate(ds)}">
       <span class="n">${d.getDate()}</span>${e && (e.type==="travail"||e.type==="deplacement") && e.noPause && c.h>0 ? `<span class="dot" role="img" aria-label="Sans pause midi"></span>` : ""}
-      ${e?`<span class="bar" style="background:${TYPES[e.type].c}"></span><span class="h">${e.type==="abs_injust"?"absent":e.type==="recup"?"récup":e.type==="conge"?"congé":e.type==="ferie"?"férié":fmtH(c.h)}${e.double?" ×2":""}</span>`
+      ${e?`<span class="bar" style="background:${tInfo(e).c}"></span><span class="h">${(e.type==="travail"||e.type==="deplacement")?fmtH(c.h):esc(tInfo(e).l.split(/[ (]/)[0].toLowerCase().slice(0,8))}${e.double?" ×2":""}</span>`
         : holidayName(ds) ? `<span class="bar" style="background:var(--muted)"></span><span class="h">férié</span>` : ""}</button>`;
   }
   let weeks = "", mon = start;
   while (mon<=last){
-    const t = weekTotal(mon), pct = Math.min(100, t/WEEKLY*100);
-    weeks += `<div class="wk"><div class="grow"><div>Semaine du ${mon.getDate()} ${MONTHS[mon.getMonth()].slice(0,4)}.</div><div class="gauge"><i class="${t>WEEKLY?"over":""}" style="width:${pct}%"></i></div></div>
-      <div style="text-align:right;margin-left:12px"><b>${fmtH(t)}</b> <span class="muted">/ 38h</span>${t>WEEKLY?`<div class="hint">+${fmtH(t-WEEKLY)} sup.</div>`:""}</div></div>`;
+    const t = weekTotal(mon), pct = Math.min(100, t/weekly()*100);
+    weeks += `<div class="wk"><div class="grow"><div>Semaine du ${mon.getDate()} ${MONTHS[mon.getMonth()].slice(0,4)}.</div><div class="gauge"><i class="${t>weekly()?"over":""}" style="width:${pct}%"></i></div></div>
+      <div style="text-align:right;margin-left:12px"><b>${fmtH(t)}</b> <span class="muted">/ ${fmtH(weekly())}</span>${t>weekly()?`<div class="hint">+${fmtH(t-weekly())} sup.</div>`:""}</div></div>`;
     mon = addDays(mon,7);
   }
   return `<div class="mnav"><button data-act="cal" data-v="-1" aria-label="Mois précédent">‹</button><b>${MONTHS[mo]} ${y}</b><button data-act="cal" data-v="1" aria-label="Mois suivant">›</button></div>
@@ -500,6 +669,7 @@ function renderCal(){
   <div class="grid">${cells}</div>
   <div class="legend">${Object.values(TYPES).map(t=>`<span style="--c:${t.c}">${t.l}</span>`).join("")}<span class="np" style="--c:var(--warn)">Sans pause midi</span></div>
   <button class="btn vis full" data-act="open" data-d="${todayIso()}">Pointer aujourd’hui</button>
+  <p class="hint">Touchez un jour pour l’ouvrir dans Pointage.</p>
   <div class="card" style="margin-top:12px"><h2>Heures par semaine</h2>${weeks}</div>`;
 }
 
@@ -530,10 +700,10 @@ function trajetsHtml(e,i){
 }
 
 function posteCard(d,i,t,c){
-  const list = t==="travail" ? POINTS : POINTS.filter(p=>p[0]==="chantier"||p[0]==="mobilite");
+  const list = POINTS;
   const P = d.postes[i].points, nextDay = P.chantier?.t && P.mobilite?.t && P.mobilite.t <= P.chantier.t;
   return `<div class="card"><h2>${d.double?"Poste "+(i+1):"Pointages"}</h2>
-    <ol class="steps">${list.map(([k,l],n)=>pointCard(i,k,l,n+1,P[k]||{},t==="deplacement")).join("")}</ol>
+    <ol class="steps">${list.map(([k,l],n)=>pointCard(i,k,l,n+1,P[k]||{},false)).join("")}</ol>
     <div class="hint">Temps de travail, du début de chantier à la mobilité vers domicile${nextDay?" (le lendemain)":""} : <b>${fmtH(c.ph[i]||0)}</b></div>
     ${i===0?`<label class="check" style="margin-top:6px"><input type="checkbox" data-f="noPause" ${d.noPause?"checked":""}> Pas de pause midi</label>
       <div class="hint" style="margin-top:0">${d.noPause?"Aucune pause : rien n’est retiré.":"Pause prise : 30 min sont retirées du temps de travail."}</div>`:""}
@@ -544,24 +714,29 @@ function posteCard(d,i,t,c){
 function renderDay(){
   const ds = V.day, e = S.days[ds], d = e ? ensure(ds) : blank(), t = d.type, c = calc(e,ds), taux = num(S.info.taux);
   let h = `<datalist id="addrs">${S.places.map(p=>`<option value="${esc(p.addr)}">`).join("")}</datalist>
-  <div class="dayhead"><button class="btn line" data-act="back">‹ Retour</button><input type="date" value="${ds}" data-f="date" aria-label="Date de la journée"></div>
+  <div class="dayhead"><button class="btn line" data-act="dnav" data-v="-1" aria-label="Jour précédent">‹</button><input type="date" value="${ds}" data-f="date" aria-label="Date de la journée"><button class="btn line" data-act="dnav" data-v="1" aria-label="Jour suivant">›</button></div>
+  <div class="daynav">${ds!==todayIso()?`<button class="btn line" data-act="dnav" data-v="0">Aujourd’hui</button>`:""}<button class="btn line" data-act="opencal">📅 Calendrier</button></div>
   <p style="margin:-4px 2px 12px;font-weight:600;text-transform:capitalize">${longDate(ds)}</p>
   ${holidayName(ds)?`<div class="alert">Jour férié : ${holidayName(ds)}. ${dailyFor(ds)?"Il est payé comme une journée de travail, rien à pointer si vous n’avez pas travaillé.":"Il tombe un week-end : votre employeur fixe un jour de remplacement, à noter « Jour férié »."}</div>`:""}
-  <div class="card"><h2>Type de journée</h2><div class="chips">${Object.entries(TYPES).map(([k,v])=>`<button class="chip${k===t?" on":""}" style="--c:${v.c}" data-act="type" data-v="${k}">${v.l}</button>`).join("")}</div>
-  ${NOTES[t]?`<div class="typenote" style="--c:${TYPES[t].c}">${NOTES[t]}</div>`:""}</div>`;
+`;
 
   if (t==="travail" || t==="deplacement"){
     h += posteCard(d,0,t,c);
     h += `<div class="card"><label class="check"><input type="checkbox" data-f="double" ${d.double?"checked":""}> Double poste</label>
       <div class="hint" style="margin-top:0">${d.double?"Le 2ᵉ poste a ses propres pointages et trajets. Il peut se terminer le lendemain et reste compté sur ce jour.":"Ajoute un second poste avec ses propres pointages et trajets."}</div></div>`;
     if (d.double) h += posteCard(d,1,t,c);
-    if (t==="deplacement") h += `<div class="card"><div class="field" style="margin:0"><label for="dep">Montant du déplacement (€)</label><input id="dep" class="in" inputmode="decimal" placeholder="0,00" value="${esc(d.deplMontant)}" data-f="deplMontant"></div></div>`;
-  } else if (t==="abs_just"){
+    if (t==="deplacement") h += `<div class="card"><div class="field" style="margin:0"><label for="dep">Montant du déplacement (€)</label><input id="dep" class="in" inputmode="decimal" placeholder="0,00" value="${esc(d.deplId ? String(deplValue(d)).replace(".",",") : d.deplMontant)}" data-f="deplMontant"></div></div>`;
+  } else if (absPaid(d) && t!=="ferie"){
     h += `<div class="card"><h2>Kilomètres</h2><input class="in" disabled value="Bloqué pour une absence justifiée"></div>`;
   }
 
-  h += `<div class="card"><h2>Primes</h2>${(d.primes||[]).map((p,i)=>`<div class="prime"><input class="in grow" placeholder="Intitulé" value="${esc(p.label)}" data-f="prime-l" data-i="${i}" style="margin:0"><input class="in m" inputmode="decimal" placeholder="€" value="${esc(p.montant)}" data-f="prime-m" data-i="${i}" style="margin:0"><button class="x" data-act="delprime" data-i="${i}" aria-label="Supprimer la prime">✕</button></div>`).join("")||`<p class="muted" style="margin:0 0 8px">Aucune prime ce jour.</p>`}
-    <button class="btn line" data-act="addprime">+ Ajouter une prime</button></div>`;
+  { const sel = cat().filter(it=>e&&paOn(it,ds));
+  h += `<div class="card"><button class="btn full pa-open" data-act="dsheet" aria-haspopup="dialog">🏷️ Primes &amp; Absences <span aria-hidden="true">▾</span></button>
+    ${sel.length?`<div class="chips" style="margin-top:10px">${sel.map(it=>`<span class="chip on" style="--c:${it.c};cursor:default">${esc(it.l)}</span>`).join("")}</div>`:""}
+    ${(d.primes||[]).some(p=>!catById(p.code)) ? `<h3>Primes manuelles</h3>` : ""}
+    ${(d.primes||[]).map((p,i)=>catById(p.code) ? "" : `<div class="prime"><input class="in grow" placeholder="Intitulé" value="${esc(p.label)}" data-f="prime-l" data-i="${i}" style="margin:0"><input class="in m" inputmode="decimal" placeholder="€" value="${esc(p.montant)}" data-f="prime-m" data-i="${i}" style="margin:0"><button class="x" data-act="delprime" data-i="${i}" aria-label="Supprimer la prime">✕</button></div>`).join("")}
+    <div class="btnrow"><button class="btn line" data-act="addprime">+ Ajouter une prime manuelle</button></div></div>`;
+  if (V.daySheet) h += paSheet(ds, "dclose", "dtog"); }
 
   const obj = dailyFor(ds), ecart = c.ded ? -obj : c.h-obj;
   h += `<div class="card"><h2>Bilan du jour</h2>
@@ -603,7 +778,7 @@ function renderRecap(){
     const e = S.days[V.rDay], c = calc(e,V.rDay);
     h += `<input type="date" value="${V.rDay}" data-f="rday" style="margin-bottom:12px" aria-label="Choisir un jour">
     <div class="card"><h2 style="text-transform:capitalize">${longDate(V.rDay)}</h2>${e?`
-      <div class="kv"><span>Type</span><b>${TYPES[e.type].l}${e.double?" (double poste)":""}</b></div>
+      <div class="kv"><span>Type</span><b>${tInfo(e).l}${e.double?" (double poste)":""}</b></div>
       ${dayDetail(e)}
       <h3>Totaux</h3>
       <div class="kv"><span>Heures comptées</span><b>${fmtH(c.h)}</b></div>
@@ -619,12 +794,12 @@ function renderRecap(){
   if (V.tab==="semaine"){
     const mon = V.rWeek, sun = addDays(mon,6); let rows = "", t = 0, kmT = 0, pr = 0, dp = 0;
     for (let i=0;i<7;i++){ const ds = iso(addDays(mon,i)), e = S.days[ds], c = calc(e,ds); t += c.h; kmT += c.km; pr += c.primes; dp += c.depl;
-      rows += `<tr><td>${WD[addDays(mon,i).getDay()]} ${addDays(mon,i).getDate()}</td><td>${e?TYPES[e.type].l+(e.double?" ×2":""):"–"}</td><td class="r">${e?fmtH(c.h):"–"}</td><td class="r">${e&&c.km?km(c.km):"–"}</td></tr>`; }
-    const hs = Math.max(0,t-WEEKLY), manque = Math.max(0,WEEKLY-t);
+      rows += `<tr><td>${WD[addDays(mon,i).getDay()]} ${addDays(mon,i).getDate()}</td><td>${e?tInfo(e).l+(e.double?" ×2":""):"–"}</td><td class="r">${e?fmtH(c.h):"–"}</td><td class="r">${e&&c.km?km(c.km):"–"}</td></tr>`; }
+    const hs = Math.max(0,t-weekly()), manque = Math.max(0,weekly()-t);
     h += `<div class="mnav"><button data-act="week" data-v="-1" aria-label="Semaine précédente">‹</button><b style="font-size:1.2rem;text-transform:none">${mon.getDate()} ${MONTHS[mon.getMonth()].slice(0,4)}. – ${sun.getDate()} ${MONTHS[sun.getMonth()].slice(0,4)}.</b><button data-act="week" data-v="1" aria-label="Semaine suivante">›</button></div>
     <div class="card"><div class="tablewrap"><table><tr><th>Jour</th><th>Type</th><th class="r">Heures</th><th class="r">Km</th></tr>${rows}</table></div></div>
     <div class="card"><h2>Total de la semaine</h2>
-      <div class="kv"><span>Heures comptées</span><b>${fmtH(t)} / 38h</b></div>
+      <div class="kv"><span>Heures comptées</span><b>${fmtH(t)} / ${fmtH(weekly())}</b></div>
       ${hs?`<div class="kv"><span>Heures en plus</span><b class="pos">+${fmtH(hs)}</b></div>`:""}
       ${manque?`<div class="kv"><span>Heures manquantes</span><b class="neg">−${fmtH(manque)}</b></div>`:""}
       <div class="kv"><span>Kilomètres</span><b>${km(kmT)}</b></div>
@@ -644,7 +819,7 @@ function renderRecap(){
       <div class="kv"><span>Jours et heures prestés</span><b>${s.prestD} j, ${fmtH(s.prestH)}</b></div>
       ${s.ferD?`<div class="kv"><span>Jours fériés payés<br><small class="muted">${s.ferNames.join(", ")}</small></span><b>${s.ferD} j, ${fmtH(s.ferH)}</b></div>`:""}
       <div class="kv"><span>Salaire de base (${fmtH(s.schedH)} × ${eur(taux)})</span><b>${eur(s.base)}</b></div>
-      <div class="kv"><span>Absences injustifiées, récupérations et congés (${s.absInj} j, ${fmtH(s.dedH)})</span><b class="${s.ded?"neg":""}">−${eur(s.ded)}</b></div>
+      <div class="kv"><span>Jours non payés (${s.absInj} j, ${fmtH(s.dedH)})</span><b class="${s.ded?"neg":""}">−${eur(s.ded)}</b></div>
       <div class="kv"><span>Samedis (${fmtH(s.sat)} à 150 %)</span><b>${eur(s.sat*1.5*taux)}</b></div>
       <div class="kv"><span>Dimanches (${fmtH(s.sun)} à 200 %)</span><b>${eur(s.sun*2*taux)}</b></div>
       <div class="kv"><span>Brut sans primes ni déplacements</span><b>${eur(s.sans)}</b></div>
@@ -658,15 +833,13 @@ function renderRecap(){
       <div class="kv"><span>Réduction de cotisations (bonus à l’emploi)</span><b class="pos">+${eur(s.net.bonus)}</b></div>
       <div class="kv"><span>Indemnité de mobilité</span><b>+${eur(s.net.mob)}</b></div>
       <div class="kv"><span>Précompte professionnel (estimé)</span><b class="neg">−${eur(s.net.prec)}</b></div>
-      <div class="kv"><span>Frais forfaitaires</span><input class="in" inputmode="decimal" placeholder="0,00" style="max-width:110px;min-height:38px;padding:6px 8px;text-align:right" value="${esc(S.frais?.[y+"-"+pad(mo+1)]||"")}" data-f="frais" data-v="${y+"-"+pad(mo+1)}" aria-label="Frais forfaitaires du mois"></div>
       ${s.depl?`<div class="kv"><span>Déplacements</span><b>+${eur(s.depl)}</b></div>`:""}
       <div class="kv"><span>Cotisation spéciale sécurité sociale</span><b class="neg">−${eur(s.net.csss)}</b></div>
-      <div class="kv"><span><b>Net à payer estimé</b></span><b>${eur(s.net.net)}</b></div>
-      <p class="hint">Calculé sur le modèle de tes fiches de paye de juillet à octobre 2026 : l’écart avec le vrai net y est de 5 à 31 €. Les frais forfaitaires changent chaque mois : recopie-les depuis la fiche. Le précompte exact suit des barèmes officiels que l’application ne peut pas reproduire à l’euro près.</p></div>
+      <div class="kv"><span><b>Net à payer estimé</b></span><b>${eur(s.net.net)}</b></div></div>
     <div class="card"><h2>Activité</h2>
       <div class="kv"><span>Heures comptées</span><b>${fmtH(s.h)}</b></div>
       <div class="kv"><span>Kilomètres parcourus</span><b>${km(s.km)}</b></div>
-      ${Object.entries(TYPES).map(([k,v])=>s.counts[k]?`<div class="kv"><span>${v.l}</span><b>${s.counts[k]} j</b></div>`:"").join("")}
+      ${Object.entries(s.counts).map(([l,n])=>`<div class="kv"><span>${esc(l)}</span><b>${n} j</b></div>`).join("")}
       ${s.weeks.length?`<div class="tablewrap" style="margin-top:8px"><table><tr><th>Semaine</th><th class="r">Heures</th><th class="r">En plus</th></tr>${s.weeks.map(w=>`<tr><td>du ${w.mon.getDate()} ${MONTHS[w.mon.getMonth()].slice(0,4)}.</td><td class="r">${fmtH(w.t)}</td><td class="r">${w.hs?"+"+fmtH(w.hs):"–"}</td></tr>`).join("")}</table></div>`:""}</div>`;
     const keys = [...new Set(Object.keys(S.days).map(k=>k.slice(0,7)))].sort().reverse();
     if (keys.length) h += `<div class="card"><h2>Tous les mois</h2>${keys.map(k=>{ const [yy,mm] = k.split("-").map(Number), m = monthSum(yy,mm-1);
@@ -679,15 +852,7 @@ function renderRecap(){
 function renderInfo(){
   const taux = num(S.info.taux);
   const routes = Object.entries(S.routes).map(([k,v])=>{ const [a,b] = k.split("|").map(placeById); return a&&b ? {k,v,a,b} : null; }).filter(Boolean);
-  return `<div class="card"><h2>Salaire</h2>
-    <div class="field"><label for="taux">Taux horaire brut (€)</label><input id="taux" class="in" inputmode="decimal" placeholder="Ex. 14,50" value="${esc(S.info.taux)}" data-f="taux"></div>
-    <div class="field"><label for="ik">Indemnité kilométrique (€/km)</label><input id="ik" class="in" inputmode="decimal" value="${esc(S.info.ik)}" data-f="ik"></div>
-    <div class="kv"><span>Arrondi des heures</span><b>15 min</b></div>
-    <div class="kv"><span>Base hebdomadaire</span><b>38h</b></div>
-    <div class="field"><label for="entree">Date d’entrée</label><input id="entree" type="date" value="${esc(S.info.entree||"")}" data-f="entree"></div>
-    <p class="hint">Salaire de base du mois : heures prévues × taux horaire. Heures prévues : 8h du lundi au jeudi et 6h le vendredi, pour chaque jour ouvrable du mois à partir de la date d’entrée, comme sur tes fiches de paye.</p></div>
-  <div class="card"><h2>Application de localisation</h2><p class="hint" style="margin-top:0">Ouvre les adresses de vos pointages.</p>
-    <div class="opts">${Object.entries(MAPS).map(([k,m])=>`<button class="opt${S.settings.mapApp===k?" on":""}" data-act="map" data-v="${k}"><span class="i">${m.i}</span><span><b>${m.n}</b><small>${m.d}</small></span></button>`).join("")}</div></div>
+  return `
   <div class="card"><h2>Carnet d’adresses</h2>
     <p class="hint" style="margin-top:0">Quand vous pointez près d’une adresse enregistrée (moins de 300 m), elle est reconnue automatiquement. Sinon, vous saisissez l’adresse une fois et elle est ajoutée ici.</p>
     ${S.places.map(p=>`<div class="place"><div class="row"><input class="in grow" placeholder="Adresse" value="${esc(p.addr)}" data-f="place-addr" data-id="${p.id}" style="margin:0" aria-label="Adresse"><button class="x" data-act="delplace" data-id="${p.id}" aria-label="Supprimer l’adresse">✕</button></div>
@@ -700,6 +865,22 @@ function renderInfo(){
   <div class="card"><h2>Calcul des kilomètres</h2><p class="muted" style="margin:0">Pour chaque poste : trajet aller (départ domicile → début de chantier) et retour (mobilité vers domicile → fin de journée). La distance par la route entre deux adresses est calculée automatiquement avec OpenStreetMap dès qu’il y a du réseau, puis mémorisée pour ce trajet. Elle peut différer de quelques kilomètres de Google Maps : vous pouvez toujours la corriger, et votre correction est gardée. Effacer la case relance le calcul automatique.</p></div>`;
 }
 
+function renderSettingsPage(){
+  const taux = num(S.info.taux);
+  return `<div class="card"><h2>Salaire</h2>
+    <div class="field"><label for="taux">Taux horaire brut (€)</label><input id="taux" class="in" inputmode="decimal" placeholder="Ex. 14,50" value="${esc(S.info.taux)}" data-f="taux"></div>
+    <div class="field"><label for="ik">Indemnité kilométrique (€/km)</label><input id="ik" class="in" inputmode="decimal" value="${esc(S.info.ik)}" data-f="ik"></div>
+    <div class="kv"><span>Arrondi des heures</span><b>15 min</b></div>
+
+    <p class="hint">Salaire de base du mois : heures prévues × taux horaire. Heures prévues : l’horaire de chaque jour ci-dessous, pour chaque jour du mois, comme sur tes fiches de paye.</p></div>
+  <div class="card"><h2>Heures prestées par jour</h2>
+    <p class="hint" style="margin-top:0">Heures prévues chaque jour de la semaine (0 pour un jour non travaillé). Elles servent au salaire de base, aux absences et aux jours fériés.</p>
+    ${WD_FULL.map(([w,l])=>`<div class="kv" style="align-items:center"><label for="sc${w}">${l}</label><input id="sc${w}" class="in" inputmode="decimal" style="max-width:110px;min-height:40px;padding:6px 10px;text-align:right" value="${esc(String(sched()[w]).replace(".",","))}" data-f="sched" data-v="${w}"></div>`).join("")}
+    <div class="kv"><span><b>Total par semaine</b></span><b>${fmtH(weekly())}</b></div></div>
+  <div class="card"><h2>Application de localisation</h2><p class="hint" style="margin-top:0">Ouvre les adresses de vos pointages.</p>
+    <div class="opts">${Object.entries(MAPS).map(([k,m])=>`<button class="opt${S.settings.mapApp===k?" on":""}" data-act="map" data-v="${k}"><span class="i">${m.i}</span><span><b>${m.n}</b><small>${m.d}</small></span></button>`).join("")}</div></div>
+` + renderSettings();
+}
 function renderSettings(){
   const t = S.settings.theme || "auto";
   return `<div class="card"><h2>Thème</h2><div class="seg" style="margin:0">${[["clair","☀️ Clair"],["sombre","🌙 Sombre"],["auto","Auto"]].map(([k,l])=>`<button class="${t===k?"on":""}" data-act="theme" data-v="${k}">${l}</button>`).join("")}</div>
@@ -761,11 +942,34 @@ function demo(){
 document.addEventListener("click", async ev => {
   const b = ev.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v;
-  if (a==="nav"){ V.page = b.dataset.p; window.scrollTo(0,0); }
+  if (a==="nav"){ V.page = b.dataset.p; if (V.page==="pa") V.paDay = null; if (V.page==="pointage" && !V.day) V.day = todayIso(); window.scrollTo(0,0); }
+  else if (a==="tile"){ V.page = v; if (v==="pointage") V.day = todayIso(); else V.paDay = null; window.scrollTo(0,0); }
+  else if (a==="dnav"){ V.daySheet = false; V.day = v==="0" ? todayIso() : iso(addDays(parse(V.day), Number(v))); }
+  else if (a==="opencal"){ V.page = "cal"; V.cal = new Date(parse(V.day).getFullYear(), parse(V.day).getMonth(), 1); window.scrollTo(0,0); }
+  else if (a==="paday"){ V.paDay = b.dataset.d; }
+  else if (a==="paclose"){ V.paDay = null; }
+  else if (a==="patog"){ paToggle(catById(v), V.paDay); }
+  else if (a==="catadd"){
+    const n = {abs:{l:"Nouvelle absence", type:"absence", paid:false}, depl:{l:"Nouveau déplacement", value:""}, prime:{l:"Nouvelle prime", value:""}}[v];
+    S.catalog.push({id:v+Date.now().toString(36), c:"#"+Math.floor(Math.random()*0xAAAAAA+0x222222).toString(16).padStart(6,"0"), kind:v, ...n}); save();
+  }
+  else if (a==="catdel"){
+    const it = catById(b.dataset.id); if (!it) return;
+    const days = Object.keys(S.days).filter(ds=>paOn(it, ds));
+    if (!await askConfirm("Supprimer « "+it.l+" » ?"+(days.length ? " Il sera retiré des "+days.length+" jour(s) où il est noté." : ""))) return;
+    for (const ds of days) paToggle(it, ds);
+    S.catalog = S.catalog.filter(x=>x!==it); save();
+  }
+  else if (a==="pamonth"){ V.paMonth = new Date(V.paMonth.getFullYear(), V.paMonth.getMonth()+Number(v), 1); }
+
   else if (a==="cal"){ V.cal = new Date(V.cal.getFullYear(), V.cal.getMonth()+Number(v), 1); }
-  else if (a==="open"){ V.day = b.dataset.d; V.page = "day"; window.scrollTo(0,0); }
-  else if (a==="back"){ V.page = "cal"; V.cal = new Date(parse(V.day).getFullYear(), parse(V.day).getMonth(), 1); }
-  else if (a==="type"){ ensure(V.day).type = v; save(); }
+  else if (a==="open"){ V.day = b.dataset.d; V.page = "pointage"; window.scrollTo(0,0); }
+  else if (a==="back"){ goBack(); }
+  else if (a==="schedreset"){ delete S.info.sched; save(); }
+  else if (a==="type"){
+    if (v==="travail"){ const e = ensure(V.day); e.type = "travail"; e.absId = null; e.deplId = null; e.deplMontant = ""; save(); }
+    else { const it = catById(v); if (it && !paOn(it, V.day)) paToggle(it, V.day); }
+  }
   else if (a==="pointer"){
     const k = b.dataset.k, i = Number(b.dataset.i), P = ensure(V.day).postes[i].points, n = new Date(), t = pad(n.getHours())+":"+pad(n.getMinutes());
     if (b.dataset.to==="1"){ P[k] = {...(P[k]||{}), t}; save(); toast("Pointé à "+t); }
@@ -784,9 +988,12 @@ document.addEventListener("click", async ev => {
     }
   }
   else if (a==="home"){ const P = ensure(V.day).postes[Number(b.dataset.i)].points, k = b.dataset.k; P[k] = {...(P[k]||{}), place:S.info.homeId}; save(); }
+  else if (a==="dtog"){ paToggle(catById(v), V.day); }
+  else if (a==="dsheet"){ V.daySheet = true; }
+  else if (a==="dclose"){ V.daySheet = false; }
   else if (a==="addprime"){ ensure(V.day).primes.push({label:"", montant:""}); save(); }
   else if (a==="delprime"){ ensure(V.day).primes.splice(Number(b.dataset.i),1); save(); }
-  else if (a==="delday"){ if (confirm("Effacer cette journée ?")){ delete S.days[V.day]; save(); toast("Journée effacée"); } }
+  else if (a==="delday"){ if (await askConfirm("Effacer cette journée ?")){ delete S.days[V.day]; save(); toast("Journée effacée"); } }
   else if (a==="tab"){ V.tab = v; }
   else if (a==="week"){ V.rWeek = addDays(V.rWeek, 7*Number(v)); }
   else if (a==="rmonth"){ V.rMonth = new Date(V.rMonth.getFullYear(), V.rMonth.getMonth()+Number(v), 1); }
@@ -794,7 +1001,7 @@ document.addEventListener("click", async ev => {
   else if (a==="map"){ S.settings.mapApp = v; save(); toast(MAPS[v].n+" sélectionné"); }
   else if (a==="addplace"){ S.places.push({id:newId(), addr:""}); save(); }
   else if (a==="delplace"){
-    const id = b.dataset.id; if (!confirm("Supprimer cette adresse du carnet ?")) return;
+    const id = b.dataset.id; if (!await askConfirm("Supprimer cette adresse du carnet ?")) return;
     S.places = S.places.filter(p=>p.id!==id); if (S.info.homeId===id) S.info.homeId = null;
     for (const e of Object.values(S.days)) for (const po of e.postes||[]) for (const p of Object.values(po.points)) if (p.place===id) p.place = null;
     for (const k of Object.keys(S.routes)) if (k.split("|").includes(id)) delete S.routes[k];
@@ -804,7 +1011,7 @@ document.addEventListener("click", async ev => {
   else if (a==="sethome"){ S.info.homeId = b.dataset.id; save(); toast("Domicile défini"); }
   else if (a==="delroute"){ delete S.routes[v]; save(); }
   else if (a==="theme"){ S.settings.theme = v; save(); applyTheme(); }
-  else if (a==="demo"){ if (Object.keys(S.days).length===0 || confirm("Remplacer les journées des deux derniers mois par des données de test ?")){ demo(); save(); toast("Données de test chargées"); V.page = "cal"; V.cal = new Date(new Date().getFullYear(), new Date().getMonth(), 1); } }
+  else if (a==="demo"){ if (Object.keys(S.days).length===0 || await askConfirm("Remplacer les journées des deux derniers mois par des données de test ?")){ demo(); save(); toast("Données de test chargées"); V.page = "cal"; V.cal = new Date(new Date().getFullYear(), new Date().getMonth(), 1); } }
   else if (a==="export"){
     const name = "pointages-"+todayIso()+".json", blob = new Blob([JSON.stringify(S,null,1)], {type:"application/json"});
     const file = new File([blob], name, {type:"application/json"});
@@ -812,19 +1019,19 @@ document.addEventListener("click", async ev => {
     const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u), 2000);
     toast("Sauvegarde enregistrée"); return;
   }
-  else if (a==="reset"){ if (confirm("Effacer toutes les données ?")){ S = null; try{ localStorage.removeItem(KEY); }catch(e){} load(); applyTheme(); toast("Données effacées"); } }
+  else if (a==="reset"){ if (await askConfirm("Effacer toutes les données ?")){ S = null; try{ localStorage.removeItem(KEY); }catch(e){} load(); applyTheme(); toast("Données effacées"); } }
   else return;
   render();
 });
 
-document.addEventListener("change", ev => {
+document.addEventListener("change", async ev => {
   const el = ev.target, f = el.dataset.f; if (!f) return;
   if (f==="import"){
     const file = el.files && el.files[0]; if (!file) return;
-    file.text().then(txt => {
+    file.text().then(async txt => {
       let data; try { data = JSON.parse(txt); } catch(e){ toast("Ce fichier n’est pas une sauvegarde valide."); return; }
       if (!data || typeof data!=="object" || !data.days){ toast("Ce fichier n’est pas une sauvegarde valide."); return; }
-      if (!confirm("Remplacer toutes les données de ce téléphone par cette sauvegarde ?")) return;
+      if (!await askConfirm("Remplacer toutes les données de ce téléphone par cette sauvegarde ?")) return;
       try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){}
       load(); applyTheme(); toast("Sauvegarde restaurée"); V.page = "cal"; render();
     });
@@ -834,7 +1041,7 @@ document.addEventListener("change", ev => {
   if (f==="date"){
     if (!val || val===V.day) return;
     if (S.days[V.day]){
-      if (S.days[val] && !confirm("Une journée existe déjà le "+longDate(val)+". La remplacer ?")){ el.value = V.day; return; }
+      if (S.days[val] && !await askConfirm("Une journée existe déjà le "+longDate(val)+". La remplacer ?")){ el.value = V.day; return; }
       S.days[val] = S.days[V.day]; delete S.days[V.day]; save(); toast("Journée déplacée");
     }
     V.day = val;
@@ -854,13 +1061,21 @@ document.addEventListener("change", ev => {
   }
   else if (f==="noPause"){ ensure(V.day).noPause = val; save(); }
   else if (f==="double"){ ensure(V.day).double = val; save(); }
-  else if (f==="deplMontant"){ ensure(V.day).deplMontant = val.trim(); save(); }
+  else if (f==="nom"){ S.info.nom = val.trim(); save(); }
+  else if (f==="societe"){ S.info.societe = val.trim(); save(); }
+  else if (f==="cat-l"){ const it = catById(el.dataset.id); if (it){ it.l = val.trim() || it.l; save(); } }
+  else if (f==="cat-c"){ const it = catById(el.dataset.id); if (it){ it.c = val; save(); } }
+  else if (f==="cat-v"){ const it = catById(el.dataset.id); if (it){ it.value = val.trim(); save(); } }
+  else if (f==="cat-p"){ const it = catById(el.dataset.id); if (it){ it.paid = val; save(); } }
+  else if (f==="prate"){ S.info.primeRates = S.info.primeRates || {}; S.info.primeRates[el.dataset.v] = val.trim(); save(); }
+  else if (f==="deplMontant"){ const e = ensure(V.day); e.deplMontant = val.trim(); e.deplId = null; save(); }
   else if (f==="prime-l"){ ensure(V.day).primes[Number(el.dataset.i)].label = val; save(); }
   else if (f==="prime-m"){ ensure(V.day).primes[Number(el.dataset.i)].montant = val.trim(); save(); }
   else if (f==="rday"){ if (val) V.rDay = val; }
   else if (f==="taux"){ S.info.taux = val.trim(); save(); }
   else if (f==="majo"){ S.info.majo = val.trim(); save(); }
   else if (f==="ik"){ S.info.ik = val.trim(); save(); }
+  else if (f==="sched"){ S.info.sched = {...sched(), [el.dataset.v]: String(Math.max(0, Math.min(24, num(val))))}; save(); }
   else if (f==="entree"){ S.info.entree = val; save(); }
   else if (f==="frais"){ S.frais = S.frais || {}; if (val.trim()==="") delete S.frais[el.dataset.v]; else S.frais[el.dataset.v] = val.trim(); save(); }
   else if (f==="autoAddr"){ S.settings.autoAddr = val; save(); }
