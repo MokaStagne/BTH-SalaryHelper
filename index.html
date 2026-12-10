@@ -55,12 +55,19 @@ body.home main{display:flex;align-items:center;justify-content:center;min-height
 body.home .top{max-width:620px;margin:0 auto}
 body.home main{padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
 @media (orientation:landscape) and (max-height:560px){
-  .tiles{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr;max-width:900px;height:calc(100dvh - 110px);min-height:200px}
+  .tiles .tile.wide{grid-column:auto;flex-direction:column;gap:10px}
+  .tiles .tile.wide > span:last-child{text-align:center}
+  .tiles{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr;max-width:900px;height:calc(100dvh - 110px);min-height:200px}
   body.home main, body.home .top{max-width:940px}
 }
 .tile{height:100%;width:100%;min-width:0;background:var(--surface);border:0;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;color:var(--ink);font-size:1.3rem;font-weight:500;text-align:center;padding:12px;line-height:1.2}
 .tile svg{width:clamp(44px,12vw,64px);height:clamp(44px,12vw,64px)}
 .tile .big{font-size:3.4rem;font-weight:700;color:#E8551E;line-height:1;font-variant-numeric:tabular-nums}
+.tile .emo{font-size:clamp(44px,12vw,64px);line-height:1}
+.tile.wide{grid-column:1 / -1;flex-direction:row;gap:18px}
+.tile.wide > span:last-child{text-align:left}
+.gps-btn{display:flex;align-items:center;gap:10px;justify-content:flex-start;margin-bottom:12px;font-size:1.05rem}
+.gps-btn svg{width:24px;height:24px;flex:none}
 .tile .big.money{font-size:clamp(1.4rem,7vw,2.2rem);white-space:nowrap}
 .tile small{display:block;font-size:.82rem;color:var(--muted);font-weight:400;margin-top:4px}
 .hbtn{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:none;font-size:1.5rem;line-height:1;padding:0;cursor:pointer;display:grid;place-items:center;color:var(--text)}
@@ -541,7 +548,7 @@ function toast(msg){ const t = document.createElement("div"); t.className = "toa
 function applyTheme(){ const t = S.settings.theme, r = document.documentElement; if (t==="clair") r.dataset.theme = "light"; else if (t==="sombre") r.dataset.theme = "dark"; else delete r.dataset.theme; }
 
 function render(){
-  const titles = {home:"BTH Salary", pointage:"Pointage", cal:"Calendrier", pa:"Primes & Absences", paset:"Réglages primes & absences", recap:"Salaire", info:"Informations", settings:"Paramètres"};
+  const titles = {home:"BTH Salary", pointage:"Pointage", cal:"Calendrier", pa:"Primes & Absences", paset:"Réglages primes & absences", recap:"Salaire", info:"Trajets enregistrés", settings:"Paramètres"};
   document.body.classList.toggle("home", V.page==="home");
   const gear = {home:"settings", pa:"paset"}[V.page];
   document.getElementById("top").innerHTML = (V.page==="home" ? `<label class="avatar" aria-label="Choisir une photo de profil">${S.info.photo ? `<img src="${S.info.photo}" alt="Photo de profil">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="currentColor"/><path d="M4 20c.8-3.8 4-6 8-6s7.2 2.2 8 6z" fill="currentColor"/></svg>`}<span class="pen" aria-hidden="true">✏️</span><input type="file" accept="image/*" data-f="photo" hidden></label>` : `<button class="hbtn" data-act="back" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4.5M11 5l-7 7 7 7"/></svg></button>`)
@@ -667,13 +674,12 @@ function renderHome(){
   const now = new Date(), mo = now.getMonth(), s = monthSum(now.getFullYear(), mo);
   return `<div class="tiles">
     <button class="tile" data-act="tile" data-v="pointage">${ICON.pointage}<span>Pointage</span></button>
-    <button class="tile" data-act="tile" data-v="pa">${ICON.pa}<span>Primes &amp; Absences</span></button>
-    <button class="tile" data-act="nav" data-p="recap"><span class="big money">${Math.round(s.net.net).toLocaleString("fr-FR")} €</span><span>Salaire<small>net estimé de ${MONTHS[mo]}</small></span></button>
-    <button class="tile" data-act="nav" data-p="info">${ICON.info}<span>Info</span></button>
+    <button class="tile" data-act="tile" data-v="pa"><span class="emo" aria-hidden="true">💶</span><span>Primes &amp; Absences</span></button>
+    <button class="tile wide" data-act="nav" data-p="recap"><span class="big money">${Math.round(s.net.net).toLocaleString("fr-FR")} €</span><span>Salaire<small>net estimé de ${MONTHS[mo]}</small></span></button>
   </div>`;
 }
 /* Retour : flèche en haut et bouton retour du téléphone */
-const PARENT = {cal:"pointage", paset:"pa"};
+const PARENT = {cal:"pointage", paset:"pa", info:"settings"};
 function goBack(){ if (V.page==="pa" && V.paDay) V.paDay = null; else if (V.page==="pointage" && V.daySheet) V.daySheet = false; else V.page = PARENT[V.page] || "home"; window.scrollTo(0,0); }
 function syncHistory(){ try { if (V.page!=="home" && !(history.state && history.state.app)) history.pushState({app:1}, ""); } catch(e){} }
 try { window.addEventListener("popstate", () => { if (V.page==="home") return; goBack(); render(); }); } catch(e){}
@@ -814,7 +820,7 @@ function dayDetail(e){
 function renderRecap(){
   const taux = num(S.info.taux);
   let h = `<div class="seg">${["jour","semaine","mois"].map(k=>`<button class="${V.tab===k?"on":""}" data-act="tab" data-v="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</div>`;
-  if (!taux) h += `<div class="alert">Le taux horaire n’est pas renseigné. <button class="link" data-act="nav" data-p="info">Le renseigner</button></div>`;
+  if (!taux) h += `<div class="alert">Le taux horaire n’est pas renseigné. <button class="link" data-act="nav" data-p="settings">Le renseigner</button></div>`;
 
   if (V.tab==="jour"){
     const e = S.days[V.rDay], c = calc(e,V.rDay);
@@ -913,6 +919,7 @@ function renderSettingsPage(){
     <p class="hint" style="margin-top:0">Heures prévues chaque jour de la semaine (0 pour un jour non travaillé). Elles servent au salaire de base, aux absences et aux jours fériés.</p>
     ${WD_FULL.map(([w,l])=>`<div class="kv" style="align-items:center"><label for="sc${w}">${l}</label><input id="sc${w}" class="in" inputmode="decimal" style="max-width:110px;min-height:40px;padding:6px 10px;text-align:right" value="${esc(String(sched()[w]).replace(".",","))}" data-f="sched" data-v="${w}"></div>`).join("")}
     <div class="kv"><span><b>Total par semaine</b></span><b>${fmtH(weekly())}</b></div></div>
+  <button class="btn line full gps-btn" data-act="nav" data-p="info"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3B5FE0" d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg>Trajets enregistrés<span aria-hidden="true" style="margin-left:auto">›</span></button>
   <div class="card"><h2>Adresse du domicile</h2>
     <input class="in" placeholder="Rue, numéro, code postal, ville" value="${esc(placeById(S.info.homeId)?.addr||"")}" data-f="home-addr" aria-label="Adresse du domicile" style="margin-bottom:8px">
     <div class="btnrow" style="margin-top:0"><button class="btn line sm" data-act="homepos">📍 Utiliser ma position actuelle</button></div></div>
