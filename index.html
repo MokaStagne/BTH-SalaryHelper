@@ -91,6 +91,8 @@ p.hint, .typenote, p.muted[style*="margin-top:0"]{display:none}
 .pa-head b{flex:1;display:flex;align-items:center;gap:8px;font-size:1.1rem}
 .cell.sel{background:var(--c);border-color:var(--c);color:#fff}
 .cell.sel .h{color:#fff}
+.cell.sel .bar{background:rgba(255,255,255,.75)!important}
+.cell.sel .dot{box-shadow:0 0 0 2px #fff}
 .cell .dots{display:flex;gap:3px}
 .cell .dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
 .daynav{display:flex;gap:8px;margin:-4px 0 12px}
@@ -126,10 +128,16 @@ input[type=time]{width:auto;min-width:108px;font-weight:600}
 .legend .np::before{border-radius:50%}
 .cell .bar{display:block;width:100%;height:4px;border-radius:2px}
 .cell .h{font-size:.72rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.cell.sel .n,.cell.sel .h{line-height:1.05}
+.cell .ab{flex:none;font-size:.66rem;font-weight:800;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 2px;font-size:.8rem;color:var(--muted)}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px;vertical-align:-1px}
 .wk{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .wk:first-of-type{border-top:0}
+.mbar-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.mbar{height:14px;border-radius:7px;background:var(--bad);overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--ink);border-radius:7px 0 0 7px}
+.mbar.ok{background:var(--ok)}.mbar.ok i{background:var(--ok);border-radius:7px}
 .gauge{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;margin-top:4px}
 .gauge i{display:block;height:100%;background:var(--ink)}
 .gauge i.over{background:var(--vis)}
@@ -577,6 +585,9 @@ const DEFAULT_CATALOG = () => [
   {id:"recup", l:"Récupération", c:"#2E7D4F", kind:"abs", type:"recup", paid:false},
   {id:"ferie", l:"Jour férié (remplacement)", c:"#5E6670", kind:"abs", type:"ferie", paid:true}
 ];
+// Diminutifs affichés dans les cases du calendrier (modifiables dans les réglages)
+const ABBR = {conge:"Congé", depl65:"Dép65", depl80:"Dép80", maladie:"Mal", nucl_chaud:"NUC-C", nucl_froid:"NUC-F", urgence:"Urg", abs_injust:"ABS", abs_just:"ABS J", recup:"Récup", ferie:"Férié"};
+const abbrOf = it => (it.abbr && it.abbr.trim()) || ABBR[it.id] || it.l.replace(/[^\p{L}\p{N} ]/gu,"").trim().split(/\s+/)[0].slice(0,5);
 const KINDS = [["abs","Absences","une absence"],["depl","Déplacements","un déplacement"],["prime","Primes","une prime"]];
 const cat = () => S.catalog || [];
 const catById = id => id ? cat().find(x=>x.id===id) : null;
@@ -657,7 +668,7 @@ function paSheet(ds, close, tog){
 function renderPASet(){
   return `<p class="hint" style="margin:0 2px 12px">Modifiez le nom, la couleur et la valeur de chaque élément. Pour une absence, choisissez si le salaire est payé ce jour-là.</p>` +
   KINDS.map(([k,title,un])=>`<div class="card"><h2>${title}</h2>${cat().filter(x=>x.kind===k).map(it=>`<div class="place">
-    <div class="row"><input type="color" value="${esc(it.c)}" data-f="cat-c" data-id="${it.id}" style="width:44px;height:44px;border:0;background:none;padding:0;flex:none" aria-label="Couleur"><input class="in grow" value="${esc(it.l)}" data-f="cat-l" data-id="${it.id}" style="margin:0" aria-label="Nom"><button class="x" data-act="catdel" data-id="${it.id}" aria-label="Supprimer ${esc(it.l)}">✕</button></div>
+    <div class="row"><input type="color" value="${esc(it.c)}" data-f="cat-c" data-id="${it.id}" style="width:44px;height:44px;border:0;background:none;padding:0;flex:none" aria-label="Couleur"><input class="in grow" value="${esc(it.l)}" data-f="cat-l" data-id="${it.id}" style="margin:0" aria-label="Nom"><input class="in" value="${esc(abbrOf(it))}" maxlength="6" data-f="cat-a" data-id="${it.id}" style="margin:0;width:84px;flex:none;text-align:center" aria-label="Diminutif dans le calendrier"><button class="x" data-act="catdel" data-id="${it.id}" aria-label="Supprimer ${esc(it.l)}">✕</button></div>
     ${k==="abs" ? (it.type==="ferie" ? `<div class="hint">Toujours payé, comme une journée de travail.</div>`
       : `<label class="check"><input type="checkbox" data-f="cat-p" data-id="${it.id}" ${it.paid?"checked":""}> Salaire payé ce jour-là</label><div class="hint" style="margin-top:0">${it.paid?"Journée payée (horaire du jour).":"Journée non payée : l’horaire du jour × taux horaire retirées du salaire."}</div>`)
       : `<div class="field" style="margin:8px 0 0"><label>Montant (€ par jour)</label><input class="in" inputmode="decimal" placeholder="0,00" value="${esc(it.value)}" data-f="cat-v" data-id="${it.id}"></div>`}
@@ -700,25 +711,32 @@ function renderCal(){
   for (let i=0;i<42;i++){
     const d = addDays(start,i); if (i%7===0 && d>last) break;
     const ds = iso(d), e = S.days[ds], c = calc(e,ds);
-    cells += `<button class="cell${d.getMonth()!==mo?" out":""}${ds===todayIso()?" today":""}" data-act="open" data-d="${ds}" aria-label="${longDate(ds)}">
+    // Case remplie de la couleur de l’absence, du déplacement ou de la prime notés ce jour-là
+    const on = e ? cat().filter(x=>paOn(x, ds)) : [];
+    // Jour férié non travaillé : case colorée comme « Jour férié »
+    if (!e && holidayName(ds)) on.push(catById("ferie") || {id:"ferie", l:"Jour férié", c:"#5E6670", kind:"abs"});
+    const main = on.find(x=>x.kind!=="prime") || on[0];
+    cells += `<button class="cell${d.getMonth()!==mo?" out":""}${ds===todayIso()?" today":""}${main?" sel":""}"${main?` style="--c:${main.c}"`:""} data-act="open" data-d="${ds}" aria-label="${longDate(ds)}${on.length?" : "+esc(on.map(x=>x.l).join(", ")):""}">
       <span class="n">${d.getDate()}</span>${e && (e.type==="travail"||e.type==="deplacement") && e.noPause && c.h>0 ? `<span class="dot" role="img" aria-label="Sans pause midi"></span>` : ""}
-      ${e?`<span class="bar" style="background:${tInfo(e).c}"></span><span class="h">${(e.type==="travail"||e.type==="deplacement")?fmtH(c.h):esc(tInfo(e).l.split(/[ (]/)[0].toLowerCase().slice(0,8))}${e.double?" ×2":""}</span>`
-        : holidayName(ds) ? `<span class="bar" style="background:var(--muted)"></span><span class="h">férié</span>` : ""}</button>`;
+      ${main?`<span class="ab">${esc(abbrOf(main))}${on.length>1?"+":""}</span>${e&&(e.type==="travail"||e.type==="deplacement")&&c.h?`<span class="h">${fmtH(c.h)}${e.double?" ×2":""}</span>`:""}`
+        : e?`${e.type==="travail"?"":`<span class="bar" style="background:${tInfo(e).c}"></span>`}<span class="h">${(e.type==="travail"||e.type==="deplacement")?fmtH(c.h):esc(tInfo(e).l.split(/[ (]/)[0].toLowerCase().slice(0,8))}${e.double?" ×2":""}</span>`
+        : ""}</button>`;
   }
-  let weeks = "", mon = start;
-  while (mon<=last){
-    const t = weekTotal(mon), pct = Math.min(100, t/weekly()*100);
-    weeks += `<div class="wk"><div class="grow"><div>Semaine du ${mon.getDate()} ${MONTHS[mon.getMonth()].slice(0,4)}.</div><div class="gauge"><i class="${t>weekly()?"over":""}" style="width:${pct}%"></i></div></div>
-      <div style="text-align:right;margin-left:12px"><b>${fmtH(t)}</b> <span class="muted">/ ${fmtH(weekly())}</span>${t>weekly()?`<div class="hint">+${fmtH(t-weekly())} sup.</div>`:""}</div></div>`;
-    mon = addDays(mon,7);
-  }
+  // Heures du mois : effectuées (heures pointées + jours payés) face aux heures prévues
+  const ms = monthSum(y, mo), done = ms.h, due = ms.schedH, miss = Math.max(0, due - done), extra = Math.max(0, done - due);
+  const pct = due ? Math.min(100, done/due*100) : (done ? 100 : 0);
+  const monthCard = `<div class="card" style="margin-top:12px"><h2>Heures du mois</h2>
+    <div class="mbar-top"><b>${fmtH(done)} / ${fmtH(due)}</b>${miss ? `<span class="neg">−${fmtH(miss)} manquantes</span>` : extra ? `<span class="pos">+${fmtH(extra)} sup.</span>` : ""}</div>
+    <div class="mbar${!miss && done ? " ok" : ""}" role="img" aria-label="${fmtH(done)} effectuées sur ${fmtH(due)}"><i style="width:${miss ? pct : 100}%"></i></div>
+    <div class="kv" style="margin-top:10px"><span>Kilomètres</span><b>${km(ms.km)}</b></div>
+    <div class="kv"><span>Primes</span><b>${eur(ms.primes)}</b></div></div>`;
   return `<div class="mnav"><button data-act="cal" data-v="-1" aria-label="Mois précédent">‹</button><b>${MONTHS[mo]} ${y}</b><button data-act="cal" data-v="1" aria-label="Mois suivant">›</button></div>
   <div class="wd"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
   <div class="grid">${cells}</div>
-  <div class="legend">${Object.values(TYPES).map(t=>`<span style="--c:${t.c}">${t.l}</span>`).join("")}<span class="np" style="--c:var(--warn)">Sans pause midi</span></div>
+  <div class="legend">${cat().map(x=>`<span style="--c:${x.c}">${esc(x.l)}</span>`).join("")}<span class="np" style="--c:var(--warn)">Sans pause midi</span></div>
   <button class="btn vis full" data-act="open" data-d="${todayIso()}">Pointer aujourd’hui</button>
   <p class="hint">Touchez un jour pour l’ouvrir dans Pointage.</p>
-  <div class="card" style="margin-top:12px"><h2>Heures par semaine</h2>${weeks}</div>`;
+  ${monthCard}`;
 }
 
 function pointCard(i,key,label,n,p,timeOnly){
@@ -1132,6 +1150,7 @@ document.addEventListener("change", async ev => {
   else if (f==="double"){ ensure(V.day).double = val; save(); }
   else if (f==="nom"){ S.info.nom = val.trim(); save(); }
   else if (f==="societe"){ S.info.societe = val.trim(); save(); }
+  else if (f==="cat-a"){ const it = catById(el.dataset.id); if (it){ it.abbr = val.trim(); save(); } }
   else if (f==="cat-l"){ const it = catById(el.dataset.id); if (it){ it.l = val.trim() || it.l; save(); } }
   else if (f==="cat-c"){ const it = catById(el.dataset.id); if (it){ it.c = val; save(); } }
   else if (f==="cat-v"){ const it = catById(el.dataset.id); if (it){ it.value = val.trim(); save(); } }
