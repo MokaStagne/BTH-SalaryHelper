@@ -300,6 +300,7 @@ function load(){
   S.settings = S.settings || {theme:"auto", mapApp:null};
   if (S.settings.mapApp==="waze") S.settings.mapApp = "google";
   S.info = S.info || {};
+  if (S.routeAutoVer !== 2){ for (const k of Object.keys(S.routeAuto||{})) delete S.routes?.[k]; S.routeAuto = {}; S.routeAutoVer = 2; }
   if (!Array.isArray(S.catalog)){ S.catalog = DEFAULT_CATALOG(); const pr = S.info.primeRates || {}; for (const it of S.catalog) if (it.kind==="prime" && pr[it.id]) it.value = pr[it.id]; }
   S.info = S.info || {taux:"", majo:25};
   if (S.info.ik==null) S.info.ik = "0,1579";
@@ -501,6 +502,17 @@ async function geocodeAddr(addr){
   const j = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q=${encodeURIComponent(addr)}`);
   return j && j[0] ? {lat:parseFloat(j[0].lat), lng:parseFloat(j[0].lon)} : null;
 }
+// Position d’une adresse : d’abord l’adresse écrite (comme Google Maps), sinon la position GPS du pointage
+async function coordsFor(P){
+  if (P.glat!=null) return {lat:P.glat, lng:P.glng};
+  if (P.addr && !/^domicile$/i.test(P.addr.trim())){
+    for (const q of [P.addr, P.addr.replace(/,\s*(BE|FR|France|Belgique|België)\s*$/i, "")]){
+      const g = await geocodeAddr(q); await sleep(1100);
+      if (g){ P.glat = g.lat; P.glng = g.lng; save(); return g; }
+    }
+  }
+  return P.lat!=null ? {lat:P.lat, lng:P.lng} : null;
+}
 async function routeKm(A,B){
   const j = await getJSON(`https://router.project-osrm.org/route/v1/driving/${A.lng},${A.lat};${B.lng},${B.lat}?overview=false`);
   return j && j.code==="Ok" && j.routes && j.routes[0] ? j.routes[0].distance/1000 : null;
@@ -520,10 +532,11 @@ async function autoRoutes(){
     }
     for (const [k,[ia,ib]] of pairs){
       const A = placeById(ia), B = placeById(ib); if (!A || !B) continue;
-      for (const P of [A,B]) if (P.lat==null && P.addr){ const g = await geocodeAddr(P.addr); await sleep(1100); if (g){ P.lat = g.lat; P.lng = g.lng; save(); } }
-      if (A.lat==null || B.lat==null){ routeFailed.add(k); continue; }
-      const d = await routeKm(A,B);
-      if (d==null){ routeFailed.add(k); continue; }
+      const ca = await coordsFor(A), cb = await coordsFor(B);
+      if (!ca || !cb){ routeFailed.add(k); continue; }
+      const d = await routeKm(ca, cb), line = hav(ca, cb);
+      // Une distance par la route ne peut pas être plus courte qu’à vol d’oiseau, ni démesurément plus longue
+      if (d==null || d < line*0.98 || d > line*3 + 15){ routeFailed.add(k); continue; }
       S.routes[k] = Math.round(d*10)/10; S.routeAuto = S.routeAuto || {}; S.routeAuto[k] = true; n++; save();
     }
   } finally { routing = false; }
@@ -760,7 +773,7 @@ function trajetsHtml(e,i){
     if (!tr) return `<div class="traj"><b>${l}</b><span class="muted">Pointez les deux étapes</span></div>`;
     const A = addrOf(tr.from), B = addrOf(tr.to), need = tr.src==="à confirmer", dir = A && B ? mapApp().dir(A,B) : "";
     return `<div class="traj"><div><b>${l}</b><div class="hint" style="margin:0">${esc(A||"Adresse ?")} → ${esc(B||"Adresse ?")}</div>
-        ${need?`<div class="hint" style="margin:0">${navigator.onLine?"Calcul automatique en cours…":"Calcul automatique au retour du réseau."}</div>`:""}</div>
+        ${dir?`<a class="link" style="display:inline-block;padding:4px 0" target="_blank" rel="noopener" href="${dir}">Comparer dans ${mapApp().n}</a>`:""}</div>
       <div class="kmin"><input class="in" inputmode="decimal" placeholder="km" value="${need?"":km1(tr.km)}" data-f="km" data-i="${i}" data-from="${f}" data-to="${to}" aria-label="Kilomètres ${l}"><small${need?' style="color:var(--warn);font-weight:600"':""}>${need?"à confirmer":"km "+tr.src}</small></div></div>`;
   }).join("");
 }
@@ -919,6 +932,7 @@ function renderInfo(){
   const taux = num(S.info.taux);
   const routes = Object.entries(S.routes).map(([k,v])=>{ const [a,b] = k.split("|").map(placeById); return a&&b ? {k,v,a,b} : null; }).filter(Boolean);
   return `
+  <button class="btn line full" style="margin-bottom:12px" data-act="reroute">↻ Recalculer les distances calculées automatiquement</button>
   <div class="card"><h2>Distances mémorisées</h2>
     <p class="hint" style="margin-top:0">Distances calculées automatiquement ou corrigées par vous, réutilisées pour chaque trajet entre ces deux adresses, dans les deux sens.</p>
     ${routes.map(r=>`<div class="traj"><div class="hint" style="margin:0">${esc(r.a.addr)} ↔ ${esc(r.b.addr)}</div><div class="row" style="flex:none"><b>${km(r.v)}</b><button class="x" data-act="delroute" data-v="${r.k}" aria-label="Oublier cette distance">✕</button></div></div>`).join("") || `<p class="muted" style="margin:0">Aucune distance mémorisée.</p>`}</div>
@@ -1029,6 +1043,12 @@ document.addEventListener("click", async ev => {
   else if (a==="cal"){ V.cal = new Date(V.cal.getFullYear(), V.cal.getMonth()+Number(v), 1); }
   else if (a==="open"){ V.day = b.dataset.d; V.page = "pointage"; window.scrollTo(0,0); }
   else if (a==="back"){ goBack(); }
+  else if (a==="reroute"){
+    for (const k of Object.keys(S.routeAuto||{})) delete S.routes[k];
+    S.routeAuto = {}; routeFailed.clear();
+    for (const p of S.places){ delete p.glat; delete p.glng; }
+    save(); toast(navigator.onLine ? "Recalcul en cours…" : "Recalcul au retour du réseau"); setTimeout(autoRoutes, 50);
+  }
   else if (a==="homepos"){
     b.disabled = true; b.textContent = "Localisation…";
     const p = await getPos();
